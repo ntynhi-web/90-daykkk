@@ -390,6 +390,7 @@ export interface CoachHistoryEntry {
 export interface AppState {
   startDate: string;
   endDate: string;
+  kanbanPlacements?: Record<string, { column: "today" | "wait"; date: string }>;
   personalScheduleSeedVersion?: number;
   personalPlanStartedAt?: string | null;
   dailyFocusGoalId?: string | null;
