@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Download, FileUp, LoaderCircle } from "lucide-react";
 import { AppState } from "../types";
+import { applyMarchTransitionPlan, hasMarchTransitionPlan } from "../marchTransitionPlan";
 import { fetchWithTimeout, MAX_TEMPLATE_BYTES, MAX_TEXT_LENGTH, validatePlanTemplate } from "../planTemplate";
 
 export default function PlanHub({ state, onChangeState }: { state: AppState; onChangeState: (state: AppState) => void }) {
@@ -80,6 +81,29 @@ export default function PlanHub({ state, onChangeState }: { state: AppState; onC
     <section className="rounded-[28px] border border-indigo-200 bg-white p-5 shadow-sm md:p-7">
       <p className="text-xs font-black uppercase tracking-[0.18em] text-indigo-600">Plan Hub</p>
       <h2 className="mt-2 font-display text-2xl font-black text-slate-950">Chỉnh toàn bộ kế hoạch tại một nơi</h2>
+      <div className="mt-5 rounded-2xl border border-indigo-100 bg-indigo-50 p-4">
+        <h3 className="text-sm font-black text-slate-950">Kế hoạch đến 31/03/2027</h3>
+        <p className="mt-1 text-xs text-slate-600">
+          06/12/2026–31/03/2027 · 116 ngày · Đi làm song song với Fund Forex và dự án Affiliate.
+        </p>
+        <ul className="mt-3 space-y-1 text-xs text-slate-700">
+          <li>Thứ 2 và 4 · Fund 45 phút buổi tối</li>
+          <li>Thứ 3, 5 và Chủ nhật · Vận động nhẹ 20 phút, có thể rút ngắn khi mệt</li>
+          <li>Thứ 7 · Affiliate 90 phút buổi sáng</li>
+          <li>Thứ 6 · Tối nghỉ. Lịch mới bỏ qua những giờ đã có việc.</li>
+        </ul>
+        <button
+          type="button"
+          disabled={hasMarchTransitionPlan(state)}
+          onClick={() => {
+            onChangeState(applyMarchTransitionPlan(state));
+            setNotice("Đã áp dụng kế hoạch. Mục tiêu cũ, lịch và nhật ký vẫn có trong tài khoản.");
+          }}
+          className="mt-3 rounded-xl bg-indigo-700 px-4 py-2 text-xs font-black text-white disabled:opacity-50"
+        >
+          {hasMarchTransitionPlan(state) ? "Đã áp dụng" : "Áp dụng kế hoạch 116 ngày"}
+        </button>
+      </div>
       <div className="mt-5 flex gap-2 overflow-x-auto">{(["goals","routines","schedule","template"] as const).map(value => <button key={value} onClick={() => setTab(value)} className={`shrink-0 rounded-xl px-3 py-2 text-xs font-black ${tab === value ? "bg-slate-950 text-white" : "bg-slate-100 text-slate-600"}`}>{value === "goals" ? "Mục tiêu & process" : value === "routines" ? "Routine" : value === "schedule" ? "Lịch" : "Template & nhân bản"}</button>)}</div>
 
       {tab === "goals" && <div className="mt-5 space-y-3">{state.goals.length === 0 && <p className="rounded-2xl border border-dashed p-6 text-center text-xs text-slate-500">Chưa có mục tiêu. Hãy import template hoặc tạo mục tiêu ở Trang Mục tiêu.</p>}{state.goals.map(goal => <article key={goal.id} className="rounded-2xl border border-slate-200 p-4"><input maxLength={160} value={goal.name} onChange={event => patchGoal(goal.id, { name: event.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-black" /><textarea maxLength={MAX_TEXT_LENGTH} value={goal.description || ""} onChange={event => patchGoal(goal.id, { description: event.target.value })} className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" /><div className="mt-3 flex gap-2 overflow-x-auto">{goal.milestones.map(step => <div key={step.id} className="min-w-[210px] rounded-xl bg-slate-50 p-3"><input maxLength={160} value={step.title} onChange={event => patchGoal(goal.id, { milestones: goal.milestones.map(item => item.id === step.id ? { ...item, title: event.target.value } : item) })} className="w-full rounded-lg border px-2 py-1.5 text-xs font-bold" /><input maxLength={500} value={step.targetValue} onChange={event => patchGoal(goal.id, { milestones: goal.milestones.map(item => item.id === step.id ? { ...item, targetValue: event.target.value } : item) })} className="mt-2 w-full rounded-lg border px-2 py-1.5 text-[11px]" /><input type="date" value={step.dueDate} min={state.startDate} max={state.endDate} onChange={event => patchGoal(goal.id, { milestones: goal.milestones.map(item => item.id === step.id ? { ...item, dueDate: event.target.value } : item) })} className="mt-2 w-full rounded-lg border px-2 py-1.5 text-[11px]" /></div>)}</div></article>)}</div>}
