@@ -30,8 +30,9 @@ export default function Planner({ uid, goals, screen }: { uid: string; goals: Go
       let profile = saved.profileJson ? JSON.parse(saved.profileJson) : null;
       const state = saved.json ? JSON.parse(saved.json) : null;
       const token = new URLSearchParams(location.hash.slice(1)).get("plan");
-      if (token && !profile) {
-        profile = await initialProfile(token);
+      if (token && !profile?.lifePlan) {
+        const activated = await initialProfile(token);
+        profile = profile ? { ...profile, lifePlan: activated.lifePlan } : activated;
         if (!active) return;
         if (state) {
           if (!state.weightSessions?.length) state.weightSessions = [{day:"2026-12-06",slot:"am",time:"06:00",kg:profile.initialWeight}];
