@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useState, useEffect, useRef } from "react";
-import { Sparkles, Compass, Calendar, Clock, Plus, Database, Bell, Cloud, LogOut, LoaderCircle, BookOpenCheck, SlidersHorizontal, BrainCircuit } from "lucide-react";
+import { Sparkles, Compass, Calendar, Clock, Plus, Database, Bell, Cloud, LogOut, LoaderCircle, BookOpenCheck, SlidersHorizontal, BrainCircuit, Columns3 } from "lucide-react";
 import { AppState } from "./types";
 import { getDefaultAppState, getCycleStats, formatDateStr, migrateAppState } from "./utils";
 import SimpleTodayView from "./components/SimpleTodayView";
@@ -7,6 +7,7 @@ import AuthScreen from "./components/AuthScreen";
 import OnboardingFlow from "./components/OnboardingFlow";
 import { User, firebaseConfigured, loadUserState, observeAuth, saveUserState, signOutCurrentUser } from "./firebase";
 
+const KanbanView = lazy(() => import("./components/KanbanView"));
 const GoalsView = lazy(() => import("./components/GoalsView"));
 const ReviewView = lazy(() => import("./components/ReviewView"));
 const CalendarView = lazy(() => import("./components/CalendarView"));
@@ -14,14 +15,15 @@ const PlanHub = lazy(() => import("./components/PlanHub"));
 const AICoachView = lazy(() => import("./components/AICoachView"));
 
 const LOCAL_STORAGE_KEY = "90day_life_os_state_v1";
-type AppPage = 'today' | 'goals' | 'calendar' | 'review' | 'plan' | 'ai';
-const APP_PAGES: AppPage[] = ['today', 'goals', 'calendar', 'review', 'plan', 'ai'];
+type AppPage = 'today' | 'kanban' | 'goals' | 'calendar' | 'review' | 'plan' | 'ai';
+const APP_PAGES: AppPage[] = ['today', 'kanban', 'goals', 'calendar', 'review', 'plan', 'ai'];
 const readPageFromUrl = (): AppPage => {
   const page = new URLSearchParams(window.location.search).get('page');
   return APP_PAGES.includes(page as AppPage) ? page as AppPage : 'today';
 };
 const NAV_ITEMS = [
   { id: 'today' as const, label: 'Hôm nay', icon: Sparkles },
+  { id: 'kanban' as const, label: 'Kanban', icon: Columns3 },
   { id: 'goals' as const, label: 'Mục tiêu', icon: Compass },
   { id: 'calendar' as const, label: 'Calendar', icon: Calendar },
   { id: 'review' as const, label: 'Review tuần', icon: BookOpenCheck },
@@ -30,6 +32,7 @@ const NAV_ITEMS = [
 ];
 const PAGE_COPY: Record<AppPage, { title: string; description: string }> = {
   today: { title: 'Lịch trình & tiến độ hôm nay', description: 'Làm việc cần làm, ghi số liệu và xem tiến độ T2–T7.' },
+  kanban: { title: 'Bảng công việc', description: 'Xem việc theo ngày và theo từng hạng mục.' },
   goals: { title: 'Mục tiêu & lộ trình', description: 'Xem từng mục tiêu đã đến bước nào và hành động tiếp theo.' },
   calendar: { title: 'Calendar & việc phát sinh', description: 'Quản lý ngày, giờ, lịch cố định và việc mới phát sinh.' },
   review: { title: 'Review tuần', description: 'Đánh giá dữ liệu thứ Hai–thứ Bảy; Chủ nhật chỉ review.' },
@@ -304,6 +307,8 @@ export default function App() {
                 onOpenReview={() => navigateTo('review')}
               />
             )}
+
+            {activeTab === 'kanban' && <KanbanView state={state} onChangeState={handleUpdateState} onOpenPlan={() => navigateTo('plan')} />}
 
             {activeTab === 'goals' && (
               <GoalsView 

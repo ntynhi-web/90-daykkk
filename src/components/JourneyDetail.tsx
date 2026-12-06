@@ -1,3 +1,4 @@
+import { setMilestoneDone } from "../milestones";
 import React, { useState } from "react";
 import { motion } from "motion/react";
 import { 
@@ -46,47 +47,11 @@ export default function JourneyDetail({ goal, state, onClose, onEdit, onChangeSt
 
   // Milestone actions
   const handleToggleMilestone = (milestoneId: string) => {
-    const nextGoals = state.goals.map(g => {
-      if (g.id === goal.id) {
-        const nextMilestones = g.milestones.map(m => {
-          if (m.id === milestoneId) {
-            const nextAchieved = !m.achieved;
-            return { 
-              ...m, 
-              achieved: nextAchieved,
-              currentValue: nextAchieved ? m.targetValue : "Chưa đạt",
-              status: nextAchieved ? ("completed" as const) : ("active" as const),
-              completedAt: nextAchieved ? new Date().toISOString() : null
-            };
-          }
-          return m;
-        });
-
-        // Auto trigger next active milestone
-        const completedIndex = nextMilestones.findIndex(m => m.id === milestoneId);
-        if (completedIndex !== -1) {
-          const nextIncomplete = nextMilestones.find((m, i) => i > completedIndex && !m.achieved);
-          if (nextIncomplete) {
-            nextIncomplete.status = "active";
-          }
-        }
-
-        // Recalculate progress
-        const achievedCount = nextMilestones.filter(m => m.achieved).length;
-        const total = nextMilestones.length;
-        const progressBonus = total > 0 ? Math.round((achievedCount / total) * 100) : g.currentProgress;
-
-        return { 
-          ...g, 
-          milestones: nextMilestones,
-          currentProgress: progressBonus,
-          currentMilestone: nextMilestones.find(m => !m.achieved)?.title || g.currentMilestone,
-          currentMilestoneId: nextMilestones.find(m => !m.achieved)?.id || null
-        };
-      }
-      return g;
+    const milestone = goal.milestones.find(item => item.id === milestoneId);
+    if (milestone) onChangeState({
+      ...state,
+      goals: state.goals.map(item => item.id === goal.id ? setMilestoneDone(item, milestoneId, !milestone.achieved) : item)
     });
-    onChangeState({ ...state, goals: nextGoals });
   };
 
   const handleSkipMilestone = (milestoneId: string) => {
