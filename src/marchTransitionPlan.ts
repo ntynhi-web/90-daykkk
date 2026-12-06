@@ -37,10 +37,11 @@ const fundId = "transition_2027_fund";
 const affiliateId = "transition_2027_affiliate";
 
 const weeklyRhythm = [
-  { days: [1, 3], id: "fund", title: "Fund Forex · luyện tập hoặc review", startTime: "19:45", endTime: "20:30", goalId: fundId, type: "task" },
-  { days: [2, 4], id: "walk", title: "Vận động nhẹ", startTime: "18:30", endTime: "18:50", goalId: null, type: "habit" },
-  { days: [6], id: "affiliate", title: "Affiliate · một việc quan trọng", startTime: "09:00", endTime: "10:30", goalId: affiliateId, type: "task" },
-  { days: [0], id: "walk", title: "Vận động nhẹ", startTime: "16:30", endTime: "16:50", goalId: null, type: "habit" }
+  { days: [1, 3, 5], id: "fund", title: "Phiên luyện giao dịch quỹ", startTime: "06:45", endTime: "08:15", goalId: fundId, type: "task" },
+  { days: [2, 4], id: "fund", title: "Phiên luyện giao dịch quỹ", startTime: "06:45", endTime: "09:00", goalId: fundId, type: "task" },
+  { days: [2, 4, 6], id: "walk", title: "Tập ở công viên", startTime: "05:45", endTime: "06:15", goalId: null, type: "habit" },
+  { days: [1, 3, 5, 0], id: "walk", title: "Tập tại nhà · bụng, tay, chân, cổ, vai, gáy", startTime: "05:45", endTime: "06:15", goalId: null, type: "habit" },
+  { days: [6], id: "affiliate", title: "Affiliate · một việc quan trọng", startTime: "09:00", endTime: "10:30", goalId: affiliateId, type: "task" }
 ] as const;
 
 function buildWeeklyBlocks(existing: ScheduleItem[]): ScheduleItem[] {
@@ -48,15 +49,14 @@ function buildWeeklyBlocks(existing: ScheduleItem[]): ScheduleItem[] {
   for (const date = new Date(transitionStartDate); ; date.setUTCDate(date.getUTCDate() + 1)) {
     const day = date.toISOString().slice(0, 10);
     if (day > transitionEndDate) break;
-    const slot = weeklyRhythm.find(item => item.days.some(weekday => weekday === date.getUTCDay()));
-    if (!slot) continue;
-    const id = `transition_2027_${slot.id}_${day}`;
-    if (existing.some(item => item.id === id ||
-      (item.date === day && item.startTime < slot.endTime && slot.startTime < item.endTime))) continue;
-    blocks.push({
-      id, title: slot.title, date: day, startTime: slot.startTime, endTime: slot.endTime,
-      goalId: slot.goalId, journeyId: slot.goalId, type: slot.type, completed: false
-    });
+    for (const slot of weeklyRhythm.filter(item => item.days.some(weekday => weekday === date.getUTCDay()))) {
+      const id = `transition_2027_${slot.id}_${day}`;
+      if (existing.some(item => item.id === id)) continue;
+      blocks.push({
+        id, title: slot.title, date: day, startTime: slot.startTime, endTime: slot.endTime,
+        goalId: slot.goalId, journeyId: slot.goalId, type: slot.type, completed: false
+      });
+    }
   }
   return blocks;
 }

@@ -2,42 +2,39 @@ import React, { lazy, Suspense, useState, useEffect, useRef } from "react";
 import { Sparkles, Compass, Calendar, Clock, Plus, Database, Bell, Cloud, LogOut, LoaderCircle, BookOpenCheck, SlidersHorizontal, BrainCircuit, Columns3 } from "lucide-react";
 import { AppState } from "./types";
 import { getDefaultAppState, getCycleStats, formatDateStr, migrateAppState } from "./utils";
-import SimpleTodayView from "./components/SimpleTodayView";
 import AuthScreen from "./components/AuthScreen";
 import OnboardingFlow from "./components/OnboardingFlow";
 import { User, firebaseConfigured, loadUserState, observeAuth, saveUserState, signOutCurrentUser } from "./firebase";
 
 const Planner = lazy(() => import("./planner/Planner"));
-const KanbanView = lazy(() => import("./components/KanbanView"));
 const GoalsView = lazy(() => import("./components/GoalsView"));
-const ReviewView = lazy(() => import("./components/ReviewView"));
-const CalendarView = lazy(() => import("./components/CalendarView"));
 const PlanHub = lazy(() => import("./components/PlanHub"));
 const AICoachView = lazy(() => import("./components/AICoachView"));
 
 const LOCAL_STORAGE_KEY = "90day_life_os_state_v1";
-type AppPage = 'dashboard' | 'today' | 'kanban' | 'goals' | 'calendar' | 'review' | 'plan' | 'ai';
-const APP_PAGES: AppPage[] = ['dashboard', 'today', 'kanban', 'goals', 'calendar', 'review', 'plan', 'ai'];
+type AppPage = 'metrics' | 'manage' | 'dashboard' | 'today' | 'kanban' | 'goals' | 'calendar' | 'review' | 'plan' | 'ai';
+const APP_PAGES: AppPage[] = ['metrics', 'manage', 'dashboard', 'today', 'kanban', 'goals', 'calendar', 'review', 'plan', 'ai'];
 const readPageFromUrl = (): AppPage => {
   const page = new URLSearchParams(window.location.search).get('page');
   return APP_PAGES.includes(page as AppPage) ? page as AppPage : 'dashboard';
 };
+const plannerPages: Partial<Record<AppPage, string>> = { dashboard: 'kanban', today: 'kanban', kanban: 'kanban', calendar: 'calendar', metrics: 'goals', review: 'review', manage: 'manage' };
 const NAV_ITEMS = [
-  { id: 'dashboard' as const, label: 'Bảng kế hoạch', icon: Columns3 },
-  { id: 'today' as const, label: 'Hôm nay', icon: Sparkles },
-  { id: 'kanban' as const, label: 'Kanban', icon: Columns3 },
-  { id: 'goals' as const, label: 'Mục tiêu', icon: Compass },
-  { id: 'calendar' as const, label: 'Calendar', icon: Calendar },
+  { id: 'dashboard' as const, label: 'Kanban', icon: Columns3 },
+  { id: 'calendar' as const, label: 'Lịch', icon: Calendar },
+  { id: 'metrics' as const, label: 'Mục tiêu', icon: Compass },
   { id: 'review' as const, label: 'Review tuần', icon: BookOpenCheck },
-  { id: 'plan' as const, label: 'Plan Hub', icon: SlidersHorizontal },
-  { id: 'ai' as const, label: 'AI Coach', icon: BrainCircuit }
+  { id: 'manage' as const, label: 'Quản lý kế hoạch', icon: SlidersHorizontal },
+  { id: 'goals' as const, label: 'Hành trình & checklist', icon: BookOpenCheck }
 ];
 const PAGE_COPY: Record<AppPage, { title: string; description: string }> = {
-  dashboard: { title: 'Bảng kế hoạch', description: 'Hành trình đến 31/03/2027' },
+  metrics: { title: 'Mục tiêu', description: 'Thu nhập, sức khỏe và công việc' },
+  manage: { title: 'Quản lý kế hoạch', description: 'Công việc, mục tiêu và nhập danh sách' },
+  dashboard: { title: 'Kanban', description: 'Hành trình đến 31/03/2027' },
   today: { title: 'Lịch trình & tiến độ hôm nay', description: 'Làm việc cần làm, ghi số liệu và xem tiến độ T2–CN.' },
   kanban: { title: 'Bảng công việc', description: 'Xem việc theo ngày và theo từng hạng mục.' },
-  goals: { title: 'Mục tiêu & lộ trình', description: 'Xem từng mục tiêu đã đến bước nào và hành động tiếp theo.' },
-  calendar: { title: 'Calendar & việc phát sinh', description: 'Quản lý ngày, giờ, lịch cố định và việc mới phát sinh.' },
+  goals: { title: 'Hành trình & checklist', description: 'Xem từng mục tiêu đã đến bước nào và hành động tiếp theo.' },
+  calendar: { title: 'Lịch', description: 'Ngày · Tuần · Tháng' },
   review: { title: 'Review tuần', description: 'Đánh giá dữ liệu thứ Hai đến Chủ nhật.' },
   plan: { title: 'Plan Hub', description: 'Chỉnh mục tiêu, process, routine, lịch và template tại một nơi.' },
   ai: { title: 'AI cảnh báo & đề xuất', description: 'Phát hiện quá tải, xung đột và đề xuất thay đổi có kiểm soát.' }
@@ -209,7 +206,7 @@ export default function App() {
   };
 
   // Live cycle tracking calculations
-  const stats = getCycleStats(state.startDate, formatDateStr(new Date()), state.endDate);
+  const stats = getCycleStats("2026-12-06", new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Ho_Chi_Minh",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()), "2027-03-31");
   const cyclePercentage = Math.round((stats.currentDay / stats.totalDays) * 100);
 
   if (authLoading) {
@@ -222,11 +219,11 @@ export default function App() {
     return <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-950 text-white"><LoaderCircle className="h-7 w-7 animate-spin text-indigo-400" /><p className="text-xs font-semibold text-slate-400">Đang mở không gian cá nhân…</p></div>;
   }
 
-  if (activeTab === 'dashboard') return <Suspense fallback={<p>Đang mở bảng kế hoạch…</p>}><Planner key={authUser.uid} uid={authUser.uid} goals={state.goals} /></Suspense>;
+  const plannerScreen = plannerPages[activeTab];
 
   return (
     <div id="app-root" className="life-canvas min-h-screen text-slate-900 font-sans flex flex-col md:flex-row antialiased selection:bg-indigo-100 selection:text-indigo-950">
-      {!state.onboardingCompleted && <OnboardingFlow state={state} onChangeState={handleUpdateState} />}
+      {!plannerScreen && !state.onboardingCompleted && <OnboardingFlow state={state} onChangeState={handleUpdateState} />}
       
       {/* DESKTOP SIDEBAR (SLIM WHITE STYLE) */}
       <aside className="hidden md:flex flex-col w-64 bg-white text-slate-800 h-screen sticky top-0 shrink-0 border-r border-slate-200/80 z-40">
@@ -240,27 +237,27 @@ export default function App() {
             <span className="font-display font-extrabold text-lg tracking-tight text-slate-950">
               90-Day OS
             </span>
-            <p className="life-kicker text-indigo-500 mt-0.5">Focus companion</p>
+            <p className="life-kicker text-indigo-500 mt-0.5">Kế hoạch cá nhân</p>
             </div>
           </div>
           <p className="text-[11px] text-slate-400 font-medium mt-4 leading-relaxed">
-            Biến mục tiêu lớn thành một nhịp tiến bộ rõ ràng mỗi ngày.
+            06/12/2026 – 31/03/2027
           </p>
         </div>
 
         <nav className="flex-1 space-y-1.5 px-4 py-6" aria-label="Điều hướng chính">
-          {NAV_ITEMS.map(item => { const Icon = item.icon; return <button key={item.id} id={`nav-${item.id}`} onClick={() => navigateTo(item.id)} className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-bold transition-all ${activeTab === item.id ? "border border-indigo-100 bg-indigo-50 text-indigo-700" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}><Icon className="h-4 w-4 shrink-0" /><span>{item.label}</span></button>; })}
+          {NAV_ITEMS.map(item => { const Icon = item.icon; return <button key={item.id} id={`nav-${item.id}`} onClick={() => navigateTo(item.id)} className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-bold transition-all ${(activeTab === item.id || (item.id === 'dashboard' && plannerScreen === 'kanban')) ? "border border-indigo-100 bg-indigo-50 text-indigo-700" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}><Icon className="h-4 w-4 shrink-0" /><span>{item.label}</span></button>; })}
         </nav>
 
         {/* Sidebar Footer: Cycle Progress */}
         <div className="m-4 p-4 rounded-[20px] border border-slate-800 bg-slate-950 text-white shadow-xl shadow-slate-200">
           <div className="space-y-2">
             <div className="flex justify-between items-center text-[11px]">
-              <span className="life-kicker text-slate-400">Cycle progress</span>
+              <span className="life-kicker text-slate-400">Hành trình</span>
               <span className="font-mono font-black text-white">{stats.currentDay}/{stats.totalDays}</span>
             </div>
             
-            {/* Cycle progress bar */}
+            {/* Hành trình bar */}
             <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
               <div 
                 className="h-full bg-emerald-400 rounded-full"
@@ -302,19 +299,10 @@ export default function App() {
         </div>
 
         {/* WORKSPACE AREA */}
-        <main className="flex-1 px-4 md:px-8 py-6 md:py-8 pb-24 md:pb-10">
+        <main className="flex-1 min-w-0 px-3 md:px-6 py-3 pb-20 md:pb-4">
           <div className="max-w-7xl mx-auto transition-all duration-150">
             <Suspense fallback={<div className="flex min-h-[40vh] items-center justify-center"><LoaderCircle className="h-7 w-7 animate-spin text-indigo-600" /></div>}>
-            {activeTab === 'today' && (
-              <SimpleTodayView 
-                state={state} 
-                onChangeState={handleUpdateState} 
-                onOpenReview={() => navigateTo('review')}
-              />
-            )}
-
-            {activeTab === 'kanban' && <KanbanView state={state} onChangeState={handleUpdateState} onOpenPlan={() => navigateTo('plan')} />}
-
+            {plannerScreen && <Planner key={authUser.uid} uid={authUser.uid} goals={state.goals} screen={plannerScreen} />}
             {activeTab === 'goals' && (
               <GoalsView 
                 state={state} 
@@ -324,19 +312,7 @@ export default function App() {
               />
             )}
 
-            {activeTab === 'calendar' && (
-              <CalendarView 
-                state={state} 
-                onChangeState={handleUpdateState} 
-              />
-            )}
-
-            {activeTab === 'review' && (
-              <ReviewView 
-                state={state} 
-                onChangeState={handleUpdateState} 
-              />
-            )}
+            {activeTab === 'goals' && <div className="mt-6 flex gap-4 text-xs font-bold text-indigo-600"><button onClick={() => navigateTo('plan')}>Plan Hub</button><button onClick={() => navigateTo('ai')}>AI Coach</button></div>}
             {activeTab === 'plan' && <PlanHub state={state} onChangeState={handleUpdateState} />}
             {activeTab === 'ai' && <AICoachView state={state} onOpenPlanHub={() => navigateTo('plan')} />}
             </Suspense>
@@ -344,7 +320,7 @@ export default function App() {
         </main>
       </div>
 
-      <nav className="fixed bottom-0 left-0 right-0 z-40 flex items-center overflow-x-auto border-t border-slate-200/80 bg-white px-1 shadow-lg md:hidden" aria-label="Điều hướng di động">{NAV_ITEMS.map(item => { const Icon = item.icon; return <button key={item.id} onClick={() => navigateTo(item.id)} className={`flex min-h-[54px] min-w-[64px] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[9px] font-bold ${activeTab === item.id ? "bg-indigo-50 text-indigo-600" : "text-slate-500"}`}><Icon className="h-4 w-4" /><span className="whitespace-nowrap">{item.label.replace(' tuần', '')}</span></button>; })}</nav>
+      <nav className="fixed bottom-0 left-0 right-0 z-40 flex items-center overflow-x-auto border-t border-slate-200/80 bg-white px-1 shadow-lg md:hidden" aria-label="Điều hướng di động">{NAV_ITEMS.map(item => { const Icon = item.icon; return <button key={item.id} onClick={() => navigateTo(item.id)} className={`flex min-h-[54px] min-w-[64px] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[9px] font-bold ${(activeTab === item.id || (item.id === 'dashboard' && plannerScreen === 'kanban')) ? "bg-indigo-50 text-indigo-600" : "text-slate-500"}`}><Icon className="h-4 w-4" /><span className="whitespace-nowrap">{item.label.replace(' tuần', '')}</span></button>; })}</nav>
 
     </div>
   );

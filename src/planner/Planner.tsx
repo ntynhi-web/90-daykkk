@@ -13,8 +13,10 @@ async function initialProfile(token: string) {
   return JSON.parse(new TextDecoder().decode(plain));
 }
 
-export default function Planner({ uid, goals }: { uid: string; goals: Goal[] }) {
+export default function Planner({ uid, goals, screen }: { uid: string; goals: Goal[]; screen: string }) {
   const journey = useRef(goals);
+  const currentScreen = useRef(screen);
+  currentScreen.current = screen;
   const frame = useRef<HTMLIFrameElement>(null);
   const [source, setSource] = useState("");
   const [notice, setNotice] = useState("");
@@ -40,7 +42,7 @@ export default function Planner({ uid, goals }: { uid: string; goals: Goal[] }) 
       }
       if (!active) return;
       if (token) history.replaceState(history.state, "", location.pathname + location.search);
-      const boot = JSON.stringify({ profile, state, journey: journey.current.map(g => ({name:g.name, category:g.category, milestones:g.milestones || []})) }).replace(/</g, "\\u003c");
+      const boot = JSON.stringify({ profile, state, screen:currentScreen.current, journey: journey.current.map(g => ({name:g.name, category:g.category, milestones:g.milestones || []})) }).replace(/</g, "\\u003c");
       setSource(template.replace("/*__PLANNER_BOOT__*/", () => "window.plannerBoot=" + boot + ";"));
     }
     function onSave(event: MessageEvent) {
@@ -53,8 +55,10 @@ export default function Planner({ uid, goals }: { uid: string; goals: Goal[] }) 
     open().catch(() => { if (active) setNotice("Không mở được kế hoạch cá nhân. Tải lại trang để thử lại."); });
     return () => { active = false; window.removeEventListener("message", onSave); };
   }, [uid]);
-  return <main>
+  const selectScreen = () => frame.current?.contentWindow?.postMessage({type:"planner-screen",screen:currentScreen.current},location.origin);
+  useEffect(selectScreen,[screen,source]);
+  return <div>
     {notice && <p role="alert" className="p-3 text-rose-700">{notice}</p>}
-    {source ? <iframe ref={frame} srcDoc={source} title="Dashboard kế hoạch cá nhân" className="block h-dvh w-full border-0" /> : <p className="p-4">Đang mở kế hoạch…</p>}
-  </main>;
+    {source ? <iframe ref={frame} srcDoc={source} title="Dashboard kế hoạch cá nhân" onLoad={selectScreen} className="block h-[calc(100dvh-145px)] md:h-[calc(100dvh-110px)] w-full border-0" /> : <p className="p-4">Đang mở kế hoạch…</p>}
+  </div>;
 }
