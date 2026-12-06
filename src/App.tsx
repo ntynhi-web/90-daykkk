@@ -7,6 +7,7 @@ import AuthScreen from "./components/AuthScreen";
 import OnboardingFlow from "./components/OnboardingFlow";
 import { User, firebaseConfigured, loadUserState, observeAuth, saveUserState, signOutCurrentUser } from "./firebase";
 
+const Planner = lazy(() => import("./planner/Planner"));
 const KanbanView = lazy(() => import("./components/KanbanView"));
 const GoalsView = lazy(() => import("./components/GoalsView"));
 const ReviewView = lazy(() => import("./components/ReviewView"));
@@ -15,13 +16,14 @@ const PlanHub = lazy(() => import("./components/PlanHub"));
 const AICoachView = lazy(() => import("./components/AICoachView"));
 
 const LOCAL_STORAGE_KEY = "90day_life_os_state_v1";
-type AppPage = 'today' | 'kanban' | 'goals' | 'calendar' | 'review' | 'plan' | 'ai';
-const APP_PAGES: AppPage[] = ['today', 'kanban', 'goals', 'calendar', 'review', 'plan', 'ai'];
+type AppPage = 'dashboard' | 'today' | 'kanban' | 'goals' | 'calendar' | 'review' | 'plan' | 'ai';
+const APP_PAGES: AppPage[] = ['dashboard', 'today', 'kanban', 'goals', 'calendar', 'review', 'plan', 'ai'];
 const readPageFromUrl = (): AppPage => {
   const page = new URLSearchParams(window.location.search).get('page');
-  return APP_PAGES.includes(page as AppPage) ? page as AppPage : 'today';
+  return APP_PAGES.includes(page as AppPage) ? page as AppPage : 'dashboard';
 };
 const NAV_ITEMS = [
+  { id: 'dashboard' as const, label: 'Bảng kế hoạch', icon: Columns3 },
   { id: 'today' as const, label: 'Hôm nay', icon: Sparkles },
   { id: 'kanban' as const, label: 'Kanban', icon: Columns3 },
   { id: 'goals' as const, label: 'Mục tiêu', icon: Compass },
@@ -31,11 +33,12 @@ const NAV_ITEMS = [
   { id: 'ai' as const, label: 'AI Coach', icon: BrainCircuit }
 ];
 const PAGE_COPY: Record<AppPage, { title: string; description: string }> = {
-  today: { title: 'Lịch trình & tiến độ hôm nay', description: 'Làm việc cần làm, ghi số liệu và xem tiến độ T2–T7.' },
+  dashboard: { title: 'Bảng kế hoạch', description: 'Hành trình đến 31/03/2027' },
+  today: { title: 'Lịch trình & tiến độ hôm nay', description: 'Làm việc cần làm, ghi số liệu và xem tiến độ T2–CN.' },
   kanban: { title: 'Bảng công việc', description: 'Xem việc theo ngày và theo từng hạng mục.' },
   goals: { title: 'Mục tiêu & lộ trình', description: 'Xem từng mục tiêu đã đến bước nào và hành động tiếp theo.' },
   calendar: { title: 'Calendar & việc phát sinh', description: 'Quản lý ngày, giờ, lịch cố định và việc mới phát sinh.' },
-  review: { title: 'Review tuần', description: 'Đánh giá dữ liệu thứ Hai–thứ Bảy; Chủ nhật chỉ review.' },
+  review: { title: 'Review tuần', description: 'Đánh giá dữ liệu thứ Hai đến Chủ nhật.' },
   plan: { title: 'Plan Hub', description: 'Chỉnh mục tiêu, process, routine, lịch và template tại một nơi.' },
   ai: { title: 'AI cảnh báo & đề xuất', description: 'Phát hiện quá tải, xung đột và đề xuất thay đổi có kiểm soát.' }
 };
@@ -77,7 +80,7 @@ export default function App() {
   useEffect(() => {
     const onPopState = () => setActiveTab(readPageFromUrl());
     window.addEventListener('popstate', onPopState);
-    if (!new URLSearchParams(window.location.search).has('page')) navigateTo('today', true);
+    if (!new URLSearchParams(window.location.search).has('page')) navigateTo('dashboard', true);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
@@ -218,6 +221,8 @@ export default function App() {
   if (!cloudReady) {
     return <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-950 text-white"><LoaderCircle className="h-7 w-7 animate-spin text-indigo-400" /><p className="text-xs font-semibold text-slate-400">Đang mở không gian cá nhân…</p></div>;
   }
+
+  if (activeTab === 'dashboard') return <Suspense fallback={<p>Đang mở bảng kế hoạch…</p>}><Planner key={authUser.uid} uid={authUser.uid} goals={state.goals} /></Suspense>;
 
   return (
     <div id="app-root" className="life-canvas min-h-screen text-slate-900 font-sans flex flex-col md:flex-row antialiased selection:bg-indigo-100 selection:text-indigo-950">

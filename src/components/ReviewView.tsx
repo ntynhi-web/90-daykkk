@@ -20,9 +20,9 @@ const getReviewRange = (source: Date) => {
   const monday = new Date(source);
   monday.setHours(12, 0, 0, 0);
   monday.setDate(source.getDate() - mondayOffset);
-  const saturday = new Date(monday);
-  saturday.setDate(monday.getDate() + 5);
-  return { startDate: dateKey(monday), endDate: dateKey(saturday), monday };
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  return { startDate: dateKey(monday), endDate: dateKey(sunday), monday };
 };
 
 const emptyForm = () => ({
@@ -118,7 +118,7 @@ export default function ReviewView({ state, onChangeState }: ReviewViewProps) {
             <div>
               <p className="text-xs font-black uppercase tracking-[0.18em] text-indigo-300">04 · Review tuần</p>
               <h2 className="mt-2 font-display text-2xl font-black md:text-3xl">Sáu ngày thực hiện, Chủ nhật nhìn lại</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">Dữ liệu chỉ tính từ thứ Hai đến thứ Bảy. Review giúp chọn điều cần giữ, bỏ hoặc điều chỉnh cho tuần kế tiếp.</p>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">Dữ liệu chỉ tính từ thứ Hai đến Chủ nhật. Review giúp chọn điều cần giữ, bỏ hoặc điều chỉnh cho tuần kế tiếp.</p>
             </div>
           </div>
         </div>
@@ -138,7 +138,7 @@ export default function ReviewView({ state, onChangeState }: ReviewViewProps) {
             ["Hoàn thành", `${summary.completion}%`],
             ["Hành động thật", summary.activities],
             ["Routine ghi nhận", summary.routineLogs],
-            ["Ngày có hành động", `${summary.activeDays}/6`]
+            ["Ngày có hành động", `${summary.activeDays}/7`]
           ].map(([label, value]) => <div key={label} className="rounded-2xl bg-slate-50 p-4"><p className="text-[10px] font-black uppercase tracking-wide text-slate-400">{label}</p><p className="mt-2 text-xl font-black text-slate-950">{value}</p></div>)}
         </div>
       </section>

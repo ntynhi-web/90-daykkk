@@ -79,10 +79,10 @@ export default function SimpleTodayView({ state, onChangeState, onOpenReview }: 
   const weekDays = useMemo(() => {
     const current = dateAtNoon(today);
     const mondayOffset = (current.getDay() + 6) % 7;
-    return Array.from({ length: 6 }, (_, index) => {
+    return Array.from({ length: 7 }, (_, index) => {
       const date = new Date(current.getTime() - (mondayOffset - index) * DAY_MS);
       const dateStr = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
-      return { date: dateStr, label: ["T2", "T3", "T4", "T5", "T6", "T7"][index] };
+      return { date: dateStr, label: ["T2", "T3", "T4", "T5", "T6", "T7", "CN"][index] };
     });
   }, [today]);
 
@@ -500,7 +500,7 @@ function WeeklyProgress({ weekDays, getProgress }: { weekDays: { date: string; l
     { label: "B2B", render: (p: any) => `${p.b2bMinutes}p` },
     { label: "Chores", render: (p: any) => `${p.choreDone} xong · ${p.chorePlanned} dự kiến` }
   ];
-  return <section className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center gap-3"><BarChart3 className="h-5 w-5 text-violet-600" /><div><p className="text-xs font-black uppercase tracking-[.16em] text-violet-600">Đầu ra tự tính · Thứ Hai–Thứ Bảy</p><h3 className="text-xl font-black">Tiến độ tuần theo từng mục nhỏ</h3><p className="mt-1 text-xs text-slate-500">Bảng chỉ đọc. Dữ liệu đến từ lịch đã hoàn tất và Quick Log, không nhập lại tại đây.</p></div></div><div className="mt-4 overflow-x-auto"><table className="w-full min-w-[660px] text-sm"><thead><tr className="border-b text-left text-[10px] font-black uppercase tracking-wide text-slate-400"><th className="px-3 py-2">Hạng mục</th>{weekDays.map(day => <th key={day.date} className="px-3 py-2 text-center">{day.label}<span className="block font-mono font-medium normal-case">{day.date.slice(8, 10)}/{day.date.slice(5, 7)}</span></th>)}</tr></thead><tbody>{rows.map(row => <tr key={row.label} className="border-b border-slate-100 last:border-0"><td className="px-3 py-3 font-black text-slate-800">{row.label}</td>{weekDays.map(day => <td key={day.date} className="px-3 py-3 text-center font-mono text-xs font-bold text-slate-600">{row.render(getProgress(day.date))}</td>)}</tr>)}</tbody></table></div></section>;
+  return <section className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center gap-3"><BarChart3 className="h-5 w-5 text-violet-600" /><div><p className="text-xs font-black uppercase tracking-[.16em] text-violet-600">Đầu ra tự tính · Thứ Hai–Chủ nhật</p><h3 className="text-xl font-black">Tiến độ tuần theo từng mục nhỏ</h3><p className="mt-1 text-xs text-slate-500">Bảng chỉ đọc. Dữ liệu đến từ lịch đã hoàn tất và Quick Log, không nhập lại tại đây.</p></div></div><div className="mt-4 overflow-x-auto"><table className="w-full min-w-[660px] text-sm"><thead><tr className="border-b text-left text-[10px] font-black uppercase tracking-wide text-slate-400"><th className="px-3 py-2">Hạng mục</th>{weekDays.map(day => <th key={day.date} className="px-3 py-2 text-center">{day.label}<span className="block font-mono font-medium normal-case">{day.date.slice(8, 10)}/{day.date.slice(5, 7)}</span></th>)}</tr></thead><tbody>{rows.map(row => <tr key={row.label} className="border-b border-slate-100 last:border-0"><td className="px-3 py-3 font-black text-slate-800">{row.label}</td>{weekDays.map(day => <td key={day.date} className="px-3 py-3 text-center font-mono text-xs font-bold text-slate-600">{row.render(getProgress(day.date))}</td>)}</tr>)}</tbody></table></div></section>;
 }
 
 function RecoveryPanel({ today, state, onChangeState }: { today: string; state: AppState; onChangeState: (state: AppState) => void }) {
