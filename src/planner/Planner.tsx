@@ -1,0 +1,60 @@
+import { useEffect, useRef, useState } from "react";
+import { doc, getDoc, setDoc } from "firebase/firestore";
+import { db } from "../firebase";
+import type { Goal } from "../types";
+import template from "./dashboard.html?raw";
+import sealedPlan from "./initial-plan.txt?raw";
+
+async function initialProfile(token: string) {
+  const bytes = (base64: string) => Uint8Array.from(atob(base64.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("raw", bytes(token), "AES-GCM", false, ["decrypt"]);
+  const packet = bytes(sealedPlan);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: packet.slice(0, 12) }, key, packet.slice(12));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+export default function Planner({ uid, goals }: { uid: string; goals: Goal[] }) {
+  const journey = useRef(goals);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [source, setSource] = useState("");
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (!db) return;
+    const record = doc(db, "users", uid, "app", "march-dashboard");
+    let active = true;
+    async function open() {
+      const snapshot = await getDoc(record);
+      const saved = snapshot.data() || {};
+      let profile = saved.profileJson ? JSON.parse(saved.profileJson) : null;
+      const state = saved.json ? JSON.parse(saved.json) : null;
+      const token = new URLSearchParams(location.hash.slice(1)).get("plan");
+      if (token && !profile) {
+        profile = await initialProfile(token);
+        if (!active) return;
+        if (state) {
+          if (!state.weightSessions?.length) state.weightSessions = [{day:"2026-12-06",slot:"am",time:"06:00",kg:profile.initialWeight}];
+          const weight = state.metrics?.find((g: {id:string}) => g.id === "weight");
+          if (weight && weight.baseline == null) weight.baseline = profile.initialWeight;
+        }
+        await setDoc(record, state ? { profileJson: JSON.stringify(profile), json: JSON.stringify(state) } : { profileJson: JSON.stringify(profile) }, { merge: true });
+      }
+      if (!active) return;
+      if (token) history.replaceState(history.state, "", location.pathname + location.search);
+      const boot = JSON.stringify({ profile, state, journey: journey.current.map(g => ({name:g.name, category:g.category, milestones:g.milestones || []})) }).replace(/</g, "\\u003c");
+      setSource(template.replace("/*__PLANNER_BOOT__*/", () => "window.plannerBoot=" + boot + ";"));
+    }
+    function onSave(event: MessageEvent) {
+      if (event.origin !== location.origin || event.source !== frame.current?.contentWindow || event.data?.type !== "planner-save" || typeof event.data.json !== "string") return;
+      setDoc(record, { json: event.data.json }, { merge: true }).then(() => {
+        if (active) setNotice("");
+      }).catch(() => { if (active) setNotice("Chưa lưu được thay đổi lên tài khoản. Kiểm tra kết nối rồi lưu lại."); });
+    }
+    window.addEventListener("message", onSave);
+    open().catch(() => { if (active) setNotice("Không mở được kế hoạch cá nhân. Tải lại trang để thử lại."); });
+    return () => { active = false; window.removeEventListener("message", onSave); };
+  }, [uid]);
+  return <main>
+    {notice && <p role="alert" className="p-3 text-rose-700">{notice}</p>}
+    {source ? <iframe ref={frame} srcDoc={source} title="Dashboard kế hoạch cá nhân" className="block h-dvh w-full border-0" /> : <p className="p-4">Đang mở kế hoạch…</p>}
+  </main>;
+}
