@@ -64,8 +64,8 @@ body{background:#f7f6fa}.primary,.primary:hover{background:#51447d;color:#fff}.b
 <div class="pair"><label>Hạng mục<select class="field" name="group"></select></label><label>Trạng thái<select class="field" name="status"><option value="new">Việc mới</option><option value="todo">Chưa làm</option><option value="progress">Đang làm</option><option value="done">Đã xong</option></select></label></div>
 <div class="pair"><label>Ngày<input class="field" type="date" name="date"></label><label>Giờ<input class="field" type="time" name="time"></label></div>
 <div class="pair"><label>Mức ưu tiên<select class="field" name="priority"><option value="normal">Bình thường</option><option value="low">★ Ưu tiên nhẹ</option><option value="medium">★★ Ưu tiên vừa</option><option value="important">★★★ Quan trọng</option></select></label><label>Hạn hoàn thành<input class="field" type="date" name="deadline"></label></div>
-<label>Thời lượng dự kiến (phút)<input class="field" name="duration" type="number" min="5" max="360" step="5" placeholder="Tùy chọn"></label>
-<label>Ghi chú<textarea class="field" name="note" maxlength="500"></textarea></label>
+<label>Thời lượng dự kiến (phút)<input class="field" name="duration" type="number" min="5" max="1440" step="5" placeholder="Tùy chọn"></label>
+<label>Thuộc milestone<select name="roadmapId" class="field"></select></label><label>Ghi chú<textarea class="field" name="note" maxlength="500"></textarea></label>
 
 <label><span><input type="checkbox" name="weekHighlight" style="width:auto"> Hiện ở lịch tuần (việc chính hoặc phát sinh)</span></label>
 <label><span><input type="checkbox" name="essential" style="width:auto"> Giữ việc này trong ngày nhẹ</span></label>
@@ -220,7 +220,7 @@ function prepareTrainingWeek(day){
  const monday=weekStart(day);if(state.trainingWeeks[monday])return;
  for(let i=0;i<7;i++){
   const d=step(monday,i);if(d<start||d>finish)continue;
-  const wd=weekday(d),park=[2,4,6].includes(wd);
+  const wd=weekday(d),park=[1,3,5,6].includes(wd);
   function add(group,title,time,duration,topic){
    const id="training-"+group+"-"+d;
    if(state.tasks.some(t=>t.id===id))return;
@@ -229,7 +229,7 @@ function prepareTrainingWeek(day){
    if(old)Object.assign(old,row,{routineKey:""});else state.tasks.push(row);
   }
   add("health",park?"Tập ở công viên":"Tập tại nhà · bụng, tay, chân, cổ, vai, gáy","05:45",30,"Vận động");
-  if(wd>=1&&wd<=5)add("fund","Phiên luyện giao dịch quỹ","06:45",park?135:90,"Kỷ luật khung giờ");
+  if(wd>=1&&wd<=5)add("fund","Phiên luyện giao dịch quỹ","06:45",[2,4].includes(wd)?135:90,"Kỷ luật khung giờ");
  }
  state.trainingWeeks[monday]=true;
  const target=state.metrics.find(g=>g.id==="sessions");if(target&&target.target===3)target.target=7;
@@ -253,7 +253,6 @@ function installLifePlan(day){
   const d=step(monday,i);if(d<start||d>finish)continue;
   const wd=weekday(d);
   add("cats",d,"pets","Chơi với "+life.pets,"Chăm sóc mèo",{duration:30,note:"Dành 30–45 phút. Cho ăn và dọn khay cát theo việc thường nhật."});
-  add("freelance",d,"freelance","Freelance hoặc chuyển thời gian sang website","Việc linh hoạt",{duration:30,note:"Dành 30 phút; khi có task có thể làm tới 2 giờ. Nếu không có task, dùng khung này cho website."});
   add("website",d,"web","Làm website cá nhân","Xây website",{duration:30,note:"Tối thiểu 30 phút riêng cho website. Thử xây sản phẩm để bán khi phù hợp."});
   if(wd===3)add("phone",d,"relationships","Gọi điện cho cha mẹ","Gia đình",{note:"Lịch gợi ý, có thể đổi ngày. Mục tiêu 1–2 lần/tuần."});
   if(wd===0){
@@ -385,29 +384,19 @@ function installChecklist(){
 }
 let checklistOpen=false;
 function checklistPanel(){
- const section=node("details","panel imported-checklist");section.open=checklistOpen;
- section.ontoggle=()=>{checklistOpen=section.open;};
- const grid=node("table"),head=grid.createTHead().insertRow();
- for(const name of ["Khung giờ","T2 · 07/12","T3 · 08/12","T4 · 09/12","T5 · 10/12","T6 · 11/12","T7 · 12/12","CN · 13/12"])head.append(node("th","",name));
- const body=grid.createTBody();let total=0,done=0;
- for(const [slot,windowLabel] of checklistWindows.entries()){
-  const row=body.insertRow();row.append(node("th","",windowLabel));
-  for(let offset=0;offset<7;offset++){
-   const cell=row.insertCell(),day=step(checklistMonday,offset);
-   for(const [, ,kind,title] of checklistRows.filter(r=>r[0]===offset&&r[1]===slot)){
-    const records=checklistIds(day,kind).map(id=>state.tasks.find(t=>t.id===id)).filter(t=>t&&t.date===day&&!t.weekOnly);
-    if(!records.length)continue;
-    const label=node("label"),box=node("input");box.type="checkbox";box.checked=records.every(t=>t.status==="done");box.indeterminate=!box.checked&&records.some(t=>t.status==="done");
-    total++;if(box.checked)done++;
-    box.onchange=()=>{for(const t of records){if(box.checked&&t.status!=="done")delete t.omitFromSummary;t.status=box.checked?"done":"todo";t.completedDate=box.checked?day:"";if(t.id.startsWith("training-health-"))state.workouts[day]=box.checked;}write("Đã cập nhật checklist.");};
-    label.append(box,document.createTextNode(records.length===1&&kind!=="web"?records[0].title:title));cell.append(label);
-   }
+ const first=weekStart(date),section=node("details","panel imported-checklist"),grid=node("div","week-strip");let count=0,done=0;
+ section.open=checklistOpen;section.ontoggle=()=>{checklistOpen=section.open;};
+ for(let i=0;i<7;i++){
+  const d=step(first,i),cell=node("div","week-day");cell.append(node("strong","",dd(d).slice(0,5)));
+  for(const t of state.tasks.filter(t=>t.date===d&&!t.weekOnly).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"))){
+   const line=node("label","mile-row"),input=node("input");input.type="checkbox";input.checked=t.status==="done";count++;if(input.checked)done++;
+   input.onchange=()=>{t.status=input.checked?"done":"todo";t.completedDate=input.checked?d:"";delete t.omitFromSummary;if(t.id.startsWith("training-health-"))state.workouts[d]=input.checked;write("Đã cập nhật checklist.");};
+   line.append(input,node("span","",[t.time,t.title].filter(Boolean).join(" · ")));cell.append(line);
   }
+  grid.append(cell);
  }
- const scroll=node("div","checklist-scroll");scroll.append(grid);
- section.append(node("summary","","Checklist tuần 07–13/12 · "+done+"/"+total+" đã xong"),scroll);return section;
+ section.append(node("summary","","Checklist tuần · "+done+"/"+count+" đã xong"),grid);return section;
 }
-
 function visibleToday(t){return t.checklistSlot!==undefined||t.group!=="charity"||weekday(date)===0;}
 state.focus ||= {};
 state.goalEdits ||= {};
@@ -464,6 +453,7 @@ function move(id, status){const item=state.tasks.find(t=>t.id===id);if(!item||it
 let routineDraft="",weeklyDraft="";
 function edit(task,presetGroup){weeklyDraft="";routineDraft="";editing=task?.id||null;const f=$("taskForm").elements;
  $("editorTitle").textContent=task?"Chi tiết công việc":"Việc mới";
+ f.roadmapId.replaceChildren(new Option("Chưa liên kết",""));for(const [key,label,titles] of currentRoadmaps)titles.forEach((title,i)=>f.roadmapId.add(new Option(label+" · "+title,key+"-"+i)));f.roadmapId.value=task?.roadmapId||"";
  f.title.value=task?.title||"";f.group.value=task?.group||presetGroup||filter||"health";updateTopics(f.group.value);f.topic.value=task?.topic||"";
  f.status.value=task?.status||"new";f.date.value=task?task.date:date;f.time.value=task?.time||"";
  f.duration.value=task?.duration||"";f.priority.value=task?.priority||"normal";f.deadline.value=task?.deadline||"";
@@ -546,17 +536,54 @@ let starFilter="", periodView="weekly", statusFilter="";
 function badge(g,action){
  const b=button(g.name,action,"area-badge");b.style.setProperty("--area",g.color);return b;
 }
-function dailySchedule(){
- const tasks=state.tasks.filter(t=>workOnDay(t,date)),schedule=[],special=dates[date]||[];
- const regular=date>=start&&date<=finish&&!special.length&&!(date>="2027-01-31"&&date<="2027-02-14");
- const wd=weekday(date),work=wd>0&&wd<6,office=[1,3,5].includes(wd);
- function habit(time,name){if(weekStart(date)===checklistMonday&&["09:00","20:00","21:00","22:00"].includes(time))return;schedule.push({time,name,template:true});}
- if(regular){
-  habit("05:30","Vệ sinh cá nhân, cho hai bé mèo ăn và uống nước");habit("06:15","Ăn sáng, tắm và chuẩn bị cho ngày mới");
-  if(work){if(office&&wd!==5)habit("08:15","Chuẩn bị và đi làm");habit("09:00",agenda(date)[0]?.[0]+" · đến 18:00");habit("18:45","Ăn tối, cho mèo ăn và dọn nhà");if(!life){habit("20:00","Freelance nếu có việc, hoặc làm website");habit("21:00","Viết nội dung review");}}
-  habit("22:00",life?"Serum mặt, serum body và dưỡng môi":"Skincare và chuẩn bị ngủ");
+function prepareDailyRhythm(day){
+ if(day<start||day>finish)return;
+ const first=weekStart(day);state.rhythmWeeks||={};
+ if(state.rhythmWeeks[first])return;
+ installingChecklist=true;
+ installLifePlan(day);prepareTrainingWeek(day);
+ for(let i=0;i<7;i++){
+  const d=step(first,i);if(d<start||d>finish)continue;
+  prepareRoutines(d);
+  const wd=weekday(d),office=[1,3,5].includes(wd),home=[2,4].includes(wd),park=[1,3,5,6].includes(wd);
+  const work=(office||home)&&!(d>="2027-01-31"&&d<"2027-02-15");
+  function slot(id,group,title,time,duration,extra={}){
+   const old=state.tasks.find(t=>t.id===id);
+   if(old){
+    if(old.date!==d||old.weekOnly||old.userEdited||old.status==="done")return;
+    if(old.time&&old.time!==time&&!["05:45","09:00"].includes(old.time))return;
+    Object.assign(old,{time,duration},extra);
+    if(!old.title||/^(training-|checklist-(job|water)-)/.test(id)||["Làm website cá nhân","Dọn nhanh nhà cửa","Cho hai bé mèo ăn và vệ sinh khay cát"].includes(old.title))old.title=title;
+   }else state.tasks.push({id,group,title,date:d,time,duration,topic:"Thường nhật",status:"todo",priority:"normal",note:"",...extra});
+  }
+  const id=k=>k+"-"+d;
+  state.tasks=state.tasks.filter(t=>!(t.id===id("life18-freelance")&&t.status==="todo"&&!t.time&&!t.userEdited&&/^Freelance (hoặc|\()/.test(t.title)));
+  slot(id("checklist-water"),"health","Vệ sinh cá nhân, nước ấm, cho mèo ăn bữa sáng","05:30",15);
+  slot(id("training-health"),"health",park?"Tập ở công viên":"Tập tại nhà · bụng, tay, chân, cổ, vai, gáy","05:45",30,{priority:"important"});
+  if(work){
+   slot(id("training-fund"),"fund","Luyện demo theo checklist","06:45",home?135:90,{priority:"important",roadmapId:"fund-2"});
+   if(office)slot(id("rhythm-prep"),"career","Chuẩn bị và đi công ty","08:15",45);
+   slot(id("checklist-job"),"career",office?"Làm việc tại công ty":"Làm việc tại nhà","09:00",540);
+   if(office)slot(id("rhythm-return"),"career","Tan ca · về nhà","18:00",40);
+   else slot(id("rhythm-cook"),"home","Nấu ăn tại nhà","18:00",40);
+   slot(id("rhythm-review"),"fund","Review phiên trong ngày · setup, vốn và quản lý lệnh","21:00",60);
+  }
+  slot("routine-"+d+"-pets","pets","Cho mèo ăn bữa tối và dọn khay cát","18:40",null);
+  slot(id("life18-cats"),"pets","Chơi với hai bé mèo","18:40",30);
+  slot("routine-"+d+"-home","home",wd===2?"Giặt phơi và dọn nhà":[4,6].includes(wd)?"Dọn nhà":"Dọn nhanh nhà cửa","18:40",null);
+  if(wd===4||wd===0)slot(id("rhythm-bath"),"pets",wd===4?"Tắm bé mèo thứ nhất":"Tắm bé mèo thứ hai","",null);
+  if(wd===6)slot(id("rhythm-weekfund"),"fund","Review Fund cả tuần","",null,{priority:"important"});
+  if(work||state.tasks.some(t=>t.id===id("life18-website")))slot(id("life18-website"),"web","Làm việc ưu tiên trên website Business","20:00",30,{priority:work?"important":"normal"});
+  slot(id("checklist-skin"),"health","Serum mặt, serum body và dưỡng môi","22:00",30);
+  if(d==="2026-12-07"&&!state.tasks.some(t=>t.date===d&&/long wang/i.test(t.title))&&!(dates[d]||[]).some(e=>/long wang/i.test(e.join(" "))))slot(id("rhythm-dinner"),"relationships","Ăn tối tại Long Wang","19:00",null,{weekHighlight:true});
  }
- return {tasks,schedule,special,regular};
+ const domains=state.tasks.find(t=>t.id.startsWith("life18-domains-"));if(domains&&!domains.roadmapId)domains.roadmapId="business-0";
+ state.rhythmWeeks[first]=true;installingChecklist=false;persist();
+}
+function dailySchedule(){
+ const tasks=state.tasks.filter(t=>workOnDay(t,date)),special=dates[date]||[];
+ const schedule=date>=start&&date<=finish?[{time:"06:15",name:"Ăn sáng và chuẩn bị cho ngày mới",template:true},{time:"18:40",name:"Vệ sinh cá nhân và ăn tối",template:true}]:[];
+ return {tasks,schedule,special};
 }
 function workOnDay(t,d){
  return !t.weekOnly&&visibleToday(t)&&(t.date===d||t.status!=="done"&&t.deadline===d);
@@ -586,6 +613,8 @@ function transferTask(id,to,status,bucket){
   if(id.startsWith("training-health-"))state.workouts[date]=oldWorkout||false;
   write("Đã hoàn tác.");
  });
+ if(to==="day"&&(filter?!belongsTo(task,filter):rank(task)!==3))$("notice").append(button("Xem thẻ",()=>{filter=task.group;render();edit(task);},"notice-action"));
+
 }
 function dropZone(el,apply){
  el.ondragover=e=>{if(dragId){e.preventDefault();e.dataTransfer.dropEffect="move";el.classList.add("over");}};
@@ -680,11 +709,11 @@ function renderCalendar(root){
   if(items.length>1)b.append(node("small","hint","+"+(items.length-1)));
   b.title=[dd(d),...items].join(" · ");grid.append(b);
  }side.append(grid);
- layout.append(timeline,weekAgenda());if(weekStart(date)===checklistMonday)layout.append(checklistPanel());layout.append(side);root.append(layout);
+ layout.append(timeline,weekAgenda());layout.append(checklistPanel());layout.append(side);root.append(layout);
  const {tasks,schedule,special,regular}=dailySchedule();
- const events=[...special.map(([name,note])=>({name:[name,note].filter(Boolean).join(" · "),time:""}))];
+ const events=[...special.map(([name,note])=>({name:[name,note].filter(Boolean).join(" · "),time:((note||"").match(/\b(?:[01]\d|2[0-3]):[0-5]\d\b/)||[])[0]||""}))];
  const materialized=new Set(tasks.map(t=>t.routineKey).filter(Boolean));
- const entries=schedule.filter(r=>!materialized.has(r.time)).concat(tasks.map(t=>({time:t.time||(checklistWindows[t.checklistSlot]||"").slice(0,5),name:t.title,task:t})),events).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
+ const entries=schedule.filter(r=>!materialized.has(r.time)).concat(tasks.map(t=>({time:t.time,name:t.title,task:t})),events).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
  const [wrap,body]=table(["Giờ","Việc cần làm"]);wrap.classList.add("daily-calendar-table");
  for(const r of entries){
   const tr=body.insertRow(),t=r.task,hour=tr.insertCell(),content=tr.insertCell();
@@ -692,10 +721,15 @@ function renderCalendar(root){
   if(r.time&&t?.duration){
    const [h,m]=r.time.split(":").map(Number),end=h*60+m+t.duration;visibleTime+="–"+String(Math.floor(end/60)%24).padStart(2,"0")+":"+String(end%60).padStart(2,"0");
   }
-  hour.textContent=t&&!t.time&&t.checklistSlot!==undefined?checklistWindows[t.checklistSlot]:visibleTime;
+  hour.textContent=visibleTime;
   if(t)content.append(button((t.status==="done"?"✓ ":"")+r.name,()=>edit(t),"open-task"));
   else if(r.template)content.append(button(r.name,()=>{const group=({"08:15":"career","09:00":"career","18:45":"home","20:00":"career","21:00":"affiliate"})[r.time]||"health";edit(null,group);const fields=$("taskForm").elements;fields.title.value=r.name;fields.time.value=r.time;routineDraft=r.time;},"open-task"));
   else content.textContent=r.name;
+  if(t?.time&&!t.weekHighlight){
+   const mins=time=>{const [h,m]=time.split(":").map(Number);return h*60+m;};
+   const bookings=events.concat(tasks.filter(x=>x.weekHighlight&&x.id!==t.id));
+   if(bookings.some(x=>x.time&&mins(t.time)<mins(x.time)+(x.duration||60)&&mins(x.time)<mins(t.time)+(t.duration||30)))content.append(node("small","hint","Trùng khung lịch hẹn · chọn việc để dời giờ"));
+  }
  }
  timeline.append(wrap,button("+ Xếp việc vào lịch",()=>edit()));
 
@@ -703,7 +737,7 @@ function renderCalendar(root){
 function recorded(goal){
  const totals=state.weeklyTotals[goal.id]||{};
  const daily=state.measurements.filter(m=>m.goalId===goal.id&&!totals[weekStart(m.date)]);
- return daily.concat(Object.values(totals));
+ return daily.concat(Object.values(totals),goal.id==="income"?(state.receipts||[]).map(r=>({date:r.day,value:r.amount/1000000,source:r.source})):[]);
 }
 function metricResult(goal,day){
  const period=goal.kind==="daily"?day:goal.kind==="monthly"?monthStart(day):weekStart(day), end=goal.kind==="monthly"?monthEnd(day):step(period,6);
@@ -796,7 +830,7 @@ function roadmap(box,title,steps,change){
  const bar=node("progress");bar.max=steps.length;bar.value=count;bar.setAttribute("aria-label",title);
  toggle.append(bar);group.append(toggle);
  for(const m of steps){
-  const line=node("label","mile-row"),check=node("input");check.type="checkbox";check.checked=!!m.achieved;
+  const line=node("label","mile-row"),check=node("input");check.type="checkbox";check.checked=!!m.achieved;check.disabled=!!m.automatic;
   check.onchange=()=>{change(m,check.checked);m.achieved=check.checked;bar.value=steps.filter(x=>x.achieved).length;toggle.firstChild.textContent=title+" · "+bar.value+"/"+steps.length;};
   const body=node("span","",m.title);
   if(m.targetValue||m.dueDate)body.append(node("small","hint",[m.targetValue,m.dueDate&&dd(m.dueDate)].filter(Boolean).join(" · ")));
@@ -807,7 +841,12 @@ function roadmap(box,title,steps,change){
 function renderRoadmaps(root){
  const box=node("section","panel");box.append(node("h2","","Tiến độ từng cột mốc"));
  for(const [id,name,titles] of currentRoadmaps){
-  const steps=titles.map((title,i)=>({id:id+"-"+i,title,achieved:!!state.roadmapChecks[id+"-"+i]}));
+  const steps=titles.map((title,i)=>{
+   const key=id+"-"+i,linked=state.tasks.filter(t=>t.roadmapId===key),done=linked.filter(t=>t.status==="done").length;
+   const weight=id==="health",automatic=weight||(id==="business"&&linked.length>0);
+   const achieved=weight?state.weightSessions.some(r=>r.kg>0&&(i===0?r.kg<60:r.kg<=[60,58,56][i])):automatic?done===linked.length:!!state.roadmapChecks[key];
+   return {id:key,title,achieved,automatic,targetValue:linked.length?done+"/"+linked.length+" việc con đã xong":weight?"Theo số cân đã ghi":""};
+  });
   roadmap(box,name,steps,(m,done)=>{state.roadmapChecks[m.id]=done;persist();});
  }
  const other=node("details","queue-group");other.append(node("summary","","Các hành trình từ Plan Hub"));
@@ -865,11 +904,12 @@ function renderGoals(root){
  }
  const goal=state.metrics.find(g=>g.id===goalTab);
  if(goalTab==="income"){
+  weeklyCash(box,weekStart(date));
   const logs=recorded(goal).filter(r=>r.date>=first&&r.date<=last),total=logs.reduce((a,r)=>a+r.value*1000000,0),target=goal.target*1000000;
   box.append(node("h2","","Mục tiêu "+money(target)+" / tháng"),node("p","metric-lead",logs.length?"Đã ghi nhận "+money(total):"Chưa ghi thu nhập trong tháng"),node("p","hint",(total>target?"Vượt mục tiêu ":"Còn thiếu ")+money(Math.abs(target-total))));
   const [wrap,body]=table(["Tuần trong tháng","Thu nhập ghi nhận"]);
   for(let w=weekStart(first);w<=last;w=step(w,7)){const lo=w<first?first:w,hi=step(w,6)>last?last:step(w,6),items=logs.filter(r=>r.date>=lo&&r.date<=hi),row=body.insertRow();row.insertCell().textContent=dd(lo).slice(0,5)+" – "+dd(hi).slice(0,5);row.insertCell().textContent=items.length?money(items.reduce((a,r)=>a+r.value*1000000,0)):"Chưa ghi";}
-  box.append(wrap,button("Ghi thu nhập tuần",()=>editValue(goal),"primary"),button("Sửa mục tiêu tháng",()=>editGoal(goal)),node("p","hint","Tuần giao tháng được tính vào tháng của ngày ghi."));return;
+  box.append(wrap,button("Sửa mục tiêu tháng",()=>editGoal(goal)),node("p","hint","Tuần giao tháng được tính vào tháng của ngày ghi."));return;
  }
  if(goal){box.append(metricCard(goal));comparison(box,goal);}
 }
@@ -889,7 +929,7 @@ function weightPanel(box){
 }
 function workoutPanel(box){
  const first=weekStart(date),goal=state.metrics.find(g=>g.id==="sessions"),total=Array.from({length:7},(_,i)=>Number(!!state.workouts[step(first,i)])).reduce((a,b)=>a+b,0);
- box.append(node("h2","","Vận động"),node("p","metric-lead",total+" / "+goal.target+" buổi trong tuần"),node("p","hint","Công viên: T3, T5, T7. Tại nhà: T2, T4, T6, CN. Mỗi buổi 30 phút."));
+ box.append(node("h2","","Vận động"),node("p","metric-lead",total+" / "+goal.target+" buổi trong tuần"),node("p","hint","Công viên: T2, T4, T6, T7. Tại nhà: T3, T5, CN. Mỗi buổi 30 phút."));
  const strip=node("div","workout-days");for(let i=0;i<7;i++){const d=step(first,i),b=button((state.workouts[d]?"✓ ":"")+dd(d).slice(0,5),()=>{state.workouts[d]=!state.workouts[d];const task=state.tasks.find(t=>t.id==="training-health-"+d);if(task){if(state.workouts[d])delete task.omitFromSummary;task.status=state.workouts[d]?"done":"todo";task.completedDate=state.workouts[d]?d:"";}write();});b.setAttribute("aria-pressed",String(!!state.workouts[d]));strip.append(b);}box.append(strip);
 }
 const expenseChoices=["Tiêu dùng chung","Điện","Hai bé mèo","Tài khoản quỹ","Lặt vặt","Đi ăn cùng người yêu","Chi khác"];
@@ -912,7 +952,7 @@ function cashPanel(box){
   const limits=initial.profile?.limits||expenseChoices.map(()=>null);
   expenseChoices.forEach((category,i)=>{
    const records=rows.filter(r=>r.kind==="expense"&&r.category===category),actual=records.reduce((a,r)=>a+r.amount,0),limit=limits[i],line=node("section","budget-item");
-   line.append(node("h3","",category),node("strong","",money(actual)+" đã ghi"),node("p","",limit===null?"Chưa đặt ngân sách":"Dự trù "+money(limit)));
+   line.append(node("h3","",category==="Tiêu dùng chung"?"Ăn uống hằng ngày":category),node("strong","",money(actual)+" đã ghi"),node("p","",limit===null?"Chưa đặt ngân sách":"Dự trù "+money(limit)));
    const status=!records.length?"Chưa ghi giao dịch":limit===null?"Chưa có mức đối chiếu":actual>limit?"Vượt "+money(actual-limit):actual===limit?"Vừa đủ ngân sách":"Trong mức · còn "+money(limit-actual);
    line.append(node("p",actual>limit&&limit!==null?"overspent":"",status));box.append(line);
   });
@@ -921,7 +961,7 @@ function cashPanel(box){
   box.append(node("p","ledger-line","Thu nhập ghi nhận "+money(income)+" · Chi tiêu "+money(spent)+" · Trả nợ và lãi "+money(repay)),node("p","ledger-line","Thu nhập còn lại sau chi và trả nợ · "+money(income-spent-repay)));
  }
  const form=node("form","entry-fields"),day=inputRow(form,"Ngày","date",date),type=node("select","field"),typeLabel=node("label","",debt?"Loại giao dịch":"Nhóm chi");typeLabel.append(type);form.append(typeLabel);
- (debt?[["principal","Trả gốc"],["interest","Trả lãi"],["borrow","Vay thêm"]]:expenseChoices.map(x=>[x,x])).forEach(([k,v])=>type.add(new Option(v,k)));
+ (debt?[["principal","Trả gốc"],["interest","Trả lãi"],["borrow","Vay thêm"]]:expenseChoices.map(x=>[x,x==="Tiêu dùng chung"?"Ăn uống hằng ngày":x])).forEach(([k,v])=>type.add(new Option(v,k)));
  const loan=node("select","field");if(debt){const l=node("label","","Khoản nợ");["Khoản 1","Khoản 2","Tín dụng"].forEach((n,i)=>loan.add(new Option(n,i)));l.append(loan);form.append(l);}
  const memo=inputRow(form,"Chi tiết giao dịch","text","");memo.required=false;memo.placeholder=debt?"Ví dụ: Trả kỳ tháng 12":"Ví dụ: Mua cát cho mèo";
  const value=inputRow(form,"Số tiền (đ)","number","");value.min=1;value.step=1;
@@ -967,8 +1007,32 @@ function removeSummaryRows(rows){
   write("Đã hoàn tác.");
  });
 }
+function weeklyCash(root,first){
+ const last=step(first,6),within=d=>d>=first&&d<=last,lines=new Map();
+ const add=(key,n)=>lines.set(key,(lines.get(key)||0)+n);
+ let income=0,spend=0,debt=0;
+ for(const r of recorded(state.metrics.find(g=>g.id==="income")).filter(r=>within(r.date))){
+  const n=Math.round(r.value*1000000);income+=n;add("Thu · "+(r.source||"Thu nhập đã ghi"),n);
+ }
+ for(const r of state.cashEntries.filter(r=>within(r.day))){
+  if(r.kind==="expense"){spend+=r.amount;add("Chi · "+(r.category==="Tiêu dùng chung"?"Ăn uống hằng ngày":r.category),r.amount);}
+  if(["principal","interest"].includes(r.kind)){debt+=r.amount;add("Trả nợ · "+(r.kind==="principal"?"Gốc":"Lãi"),r.amount);}
+ }
+ const box=node("section","panel"),details=node("details","queue-group");
+ box.append(node("h2","","Dòng tiền tuần · "+dd(first).slice(0,5)+" – "+dd(last).slice(0,5)),node("p","metric-lead","Thu "+money(income)+" − Chi "+money(spend)+" − Trả nợ "+money(debt)+" = "+money(income-spend-debt)));
+ details.append(node("summary","","Chi tiết và ghi tiền thực nhận"));
+ for(const [key,n] of lines)details.append(node("p","ledger-line",key+" · "+money(n)));
+ const form=node("form","entry-fields"),day=inputRow(form,"Ngày nhận","date",date),label=node("label","","Nguồn thu"),source=node("select","field");
+ for(const v of ["Lương","Thưởng","Freelance","Business","Payout quỹ","Khác"])source.add(new Option(v,v));
+ label.append(source);form.append(label);const amount=inputRow(form,"Số tiền thực nhận (đ)","number","");amount.min=1;amount.step=1;
+ submitForm(form,"Thêm khoản thực nhận",()=>{state.receipts||=[];state.receipts.push({id:crypto.randomUUID(),day:day.value,source:source.value,amount:Number(amount.value)});write("Đã ghi tiền thực nhận.");});
+ details.append(form);
+ for(const r of (state.receipts||[]).filter(r=>within(r.day)))details.append(button("Xoá "+r.source+" · "+dd(r.day)+" · "+money(r.amount),()=>{state.receipts=state.receipts.filter(x=>x.id!==r.id);write("Đã xoá khoản thu.",()=>{state.receipts.push(r);write();});},"compact"));
+ box.append(details);root.append(box);
+}
 function renderReview(root){
  const first=weekStart(date),last=step(first,6);
+ weeklyCash(root,first);
  const groupsShown=boardGroups.filter(g=>g.id!=="web");
  const groupsWithWork=groupsShown.filter(g=>completedInWeek(g.id,first).length);
  const select=node("select","field");select.setAttribute("aria-label","Hạng mục tổng kết");
@@ -1130,7 +1194,7 @@ Dọn một góc nhà,home,,,,,Chờ xếp lịch`;
 function updateCountdown(){const today=clockVN(new Date()).date;const remaining=Math.max(0,(Date.parse(finish)-Date.parse(today))/86400000);$("countdown").textContent="Còn "+remaining+" ngày đến "+dd(finish);}
 function render(){
  if(weekStart(date)===checklistMonday)installChecklist();
- installLifePlan(date);prepareTrainingWeek(date);prepareRoutines(date);
+ prepareDailyRhythm(date);
  $("date").value=date;$("title").textContent=screens.find(x=>x[0]===screen)[1];
  $("subtitle").textContent=dayFormat.format(new Date(date));
  $("nav").replaceChildren(...screens.map(([id,label])=>{const b=button(label,()=>goto(id),"nav");if(screen===id)b.setAttribute("aria-current","page");return b;}));
@@ -1167,7 +1231,7 @@ $("add").onclick=()=>edit();$("cancel").onclick=()=>$("editor").close();
 $("deleteTask").onclick=()=>{if(!editing||!window.confirm("Xóa việc này khỏi demo?"))return;state.tasks=state.tasks.filter(t=>t.id!==editing);$("editor").close();write("Đã xóa việc.");};
 $("taskForm").onsubmit=e=>{e.preventDefault();const value=Object.fromEntries(new FormData(e.currentTarget));value.title=value.title.trim();if(!value.title)return;
  const previous=state.tasks.find(t=>t.id===editing);
- const item={...previous,...value,weekHighlight:value.weekHighlight==="on",weekOnly:Boolean((weeklyDraft||previous?.weekOnly)&&!value.date),goalWeek:weeklyDraft?weekStart(date):previous?.goalWeek||"",goalBucket:weeklyDraft||previous?.goalBucket||"",routineKey:previous?.routineKey||routineDraft,duration:Number(value.duration)||null,essential:value.essential==="on",id:editing||"task-"+Date.now().toString(36),date:value.date||(value.status==="done"?date:""),
+ const item={...previous,...value,userEdited:true,weekHighlight:value.weekHighlight==="on",weekOnly:Boolean((weeklyDraft||previous?.weekOnly)&&!value.date),goalWeek:weeklyDraft?weekStart(date):previous?.goalWeek||"",goalBucket:weeklyDraft||previous?.goalBucket||"",routineKey:previous?.routineKey||routineDraft,duration:Number(value.duration)||null,essential:value.essential==="on",id:editing||"task-"+Date.now().toString(36),date:value.date||(value.status==="done"?date:""),
  completedDate:value.status==="done"?(previous?.completedDate||date):""};
  if(item.status==="done"&&previous?.status!=="done")delete item.omitFromSummary;
  if(item.id.startsWith("training-health-")){if(previous?.date!==item.date&&previous?.date)delete state.workouts[previous.date];state.workouts[item.date]=item.status==="done";}
