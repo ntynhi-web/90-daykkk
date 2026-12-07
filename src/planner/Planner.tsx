@@ -13,8 +13,11 @@ async function initialProfile(token: string) {
   return JSON.parse(new TextDecoder().decode(plain));
 }
 
-export default function Planner({ uid, goals, screen }: { uid: string; goals: Goal[]; screen: string }) {
+export default function Planner({ uid, goals, screen, onMilestone }: { uid: string; goals: Goal[]; screen: string; onMilestone: (goalId:string,id:string,done:boolean)=>void }) {
   const journey = useRef(goals);
+  journey.current = goals;
+  const milestoneChange = useRef(onMilestone);
+  milestoneChange.current = onMilestone;
   const currentScreen = useRef(screen);
   currentScreen.current = screen;
   const frame = useRef<HTMLIFrameElement>(null);
@@ -43,11 +46,16 @@ export default function Planner({ uid, goals, screen }: { uid: string; goals: Go
       }
       if (!active) return;
       if (token) history.replaceState(history.state, "", location.pathname + location.search);
-      const boot = JSON.stringify({ profile, state, screen:currentScreen.current, journey: journey.current.map(g => ({name:g.name, category:g.category, milestones:g.milestones || []})) }).replace(/</g, "\\u003c");
+      const boot = JSON.stringify({ profile, state, screen:currentScreen.current, journey: journey.current.map(g => ({id:g.id,name:g.name, category:g.category, milestones:g.milestones || []})) }).replace(/</g, "\\u003c");
       setSource(template.replace("/*__PLANNER_BOOT__*/", () => "window.plannerBoot=" + boot + ";"));
     }
     function onSave(event: MessageEvent) {
-      if (event.origin !== location.origin || event.source !== frame.current?.contentWindow || event.data?.type !== "planner-save" || typeof event.data.json !== "string") return;
+      if (event.origin !== location.origin || event.source !== frame.current?.contentWindow) return;
+      if(event.data?.type === "planner-milestone" && typeof event.data.done === "boolean") {
+        milestoneChange.current(event.data.goalId,event.data.id,event.data.done);
+        return;
+      }
+      if(event.data?.type !== "planner-save" || typeof event.data.json !== "string") return;
       setDoc(record, { json: event.data.json }, { merge: true }).then(() => {
         if (active) setNotice("");
       }).catch(() => { if (active) setNotice("Chưa lưu được thay đổi lên tài khoản. Kiểm tra kết nối rồi lưu lại."); });

@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useState, useEffect, useRef } from "react";
 import { Sparkles, Compass, Calendar, Clock, Plus, Database, Bell, Cloud, LogOut, LoaderCircle, BookOpenCheck, SlidersHorizontal, BrainCircuit, Columns3 } from "lucide-react";
+import { setMilestoneDone } from "./milestones";
 import { AppState } from "./types";
 import { getDefaultAppState, getCycleStats, formatDateStr, migrateAppState } from "./utils";
 import AuthScreen from "./components/AuthScreen";
@@ -23,7 +24,7 @@ const NAV_ITEMS = [
   { id: 'dashboard' as const, label: 'Kanban', icon: Columns3 },
   { id: 'calendar' as const, label: 'Lịch', icon: Calendar },
   { id: 'metrics' as const, label: 'Mục tiêu', icon: Compass },
-  { id: 'review' as const, label: 'Review tuần', icon: BookOpenCheck },
+  { id: 'review' as const, label: 'Tổng kết tuần', icon: BookOpenCheck },
   { id: 'manage' as const, label: 'Quản lý kế hoạch', icon: SlidersHorizontal },
   { id: 'goals' as const, label: 'Hành trình & checklist', icon: BookOpenCheck }
 ];
@@ -35,7 +36,7 @@ const PAGE_COPY: Record<AppPage, { title: string; description: string }> = {
   kanban: { title: 'Bảng công việc', description: 'Xem việc theo ngày và theo từng hạng mục.' },
   goals: { title: 'Hành trình & checklist', description: 'Xem từng mục tiêu đã đến bước nào và hành động tiếp theo.' },
   calendar: { title: 'Lịch', description: 'Ngày · Tuần · Tháng' },
-  review: { title: 'Review tuần', description: 'Đánh giá dữ liệu thứ Hai đến Chủ nhật.' },
+  review: { title: 'Tổng kết tuần', description: 'Đánh giá dữ liệu thứ Hai đến Chủ nhật.' },
   plan: { title: 'Plan Hub', description: 'Chỉnh mục tiêu, process, routine, lịch và template tại một nơi.' },
   ai: { title: 'AI cảnh báo & đề xuất', description: 'Phát hiện quá tải, xung đột và đề xuất thay đổi có kiểm soát.' }
 };
@@ -302,7 +303,7 @@ export default function App() {
         <main className="flex-1 min-w-0 px-3 md:px-6 py-3 pb-20 md:pb-4">
           <div className="max-w-7xl mx-auto transition-all duration-150">
             <Suspense fallback={<div className="flex min-h-[40vh] items-center justify-center"><LoaderCircle className="h-7 w-7 animate-spin text-indigo-600" /></div>}>
-            {plannerScreen && <Planner key={authUser.uid} uid={authUser.uid} goals={state.goals} screen={plannerScreen} />}
+            {plannerScreen && <Planner key={authUser.uid} uid={authUser.uid} goals={state.goals} screen={plannerScreen} onMilestone={(goalId,id,done)=>setState(prev=>({...prev,goals:prev.goals.map(g=>g.id===goalId?setMilestoneDone(g,id,done):g)}))} />}
             {activeTab === 'goals' && (
               <GoalsView 
                 state={state} 
