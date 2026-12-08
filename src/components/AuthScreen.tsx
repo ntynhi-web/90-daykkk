@@ -27,7 +27,7 @@ export default function AuthScreen() {
       <section className="relative w-full max-w-md overflow-hidden rounded-[32px] border border-white/10 bg-white/95 p-7 text-slate-900 shadow-2xl backdrop-blur-xl md:p-9">
         <div className="flex items-center gap-3">
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-200"><Sparkles className="h-5 w-5" /></span>
-          <div><p className="text-xl font-black tracking-tight">90-Day Life OS</p><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-600">Personal workspace</p></div>
+          <div><p className="text-xl font-black tracking-tight">112 days - Nhiself</p><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-600">Personal workspace</p></div>
         </div>
 
         <div className="mt-8">

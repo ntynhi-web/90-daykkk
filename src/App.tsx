@@ -50,7 +50,7 @@ export default function App() {
         return migrateAppState(JSON.parse(stored));
       }
     } catch (e) {
-      console.error("Failed to restore 90-Day Life OS state:", e);
+      console.error("Failed to restore 112 days - Nhiself state:", e);
     }
     return migrateAppState(getDefaultAppState());
   });
@@ -135,7 +135,7 @@ export default function App() {
       const storageKey = authUser ? `${LOCAL_STORAGE_KEY}_${authUser.uid}` : LOCAL_STORAGE_KEY;
       localStorage.setItem(storageKey, JSON.stringify(state));
     } catch (e) {
-      console.error("Failed to save 90-Day Life OS state:", e);
+      console.error("Failed to save 112 days - Nhiself state:", e);
     }
     if (!authUser || !cloudReady || !firebaseConfigured) return;
     if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
@@ -237,7 +237,7 @@ export default function App() {
             </span>
             <div>
             <span className="font-display font-extrabold text-lg tracking-tight text-slate-950">
-              90-Day OS
+              112 days - Nhiself
             </span>
             <p className="life-kicker text-indigo-500 mt-0.5">Kế hoạch cá nhân</p>
             </div>
@@ -279,7 +279,7 @@ export default function App() {
       <header className="flex md:hidden items-center justify-between px-5 py-4 bg-white/95 backdrop-blur-xl border-b border-slate-200 sticky top-0 z-40">
         <div className="flex items-center gap-2">
           <span className="font-display font-black text-base tracking-tight text-slate-900">
-            90-Day Life OS
+            112 days - Nhiself
           </span>
           <span className="bg-indigo-50 text-indigo-600 text-[10px] font-bold px-2 py-0.5 rounded border border-indigo-100 uppercase">
             {stats.currentDay === 0 ? 'Chuẩn bị' : `Day ${stats.currentDay}`}
@@ -296,7 +296,7 @@ export default function App() {
         
         {/* MAIN TOP BAR */}
         <div className="sticky top-0 z-30 hidden items-center justify-between border-b border-slate-200/80 bg-white/90 px-8 py-5 backdrop-blur-xl md:flex">
-          <div><p className="life-kicker text-indigo-600">90-Day Life OS</p><h1 className="mt-1 text-xl font-extrabold text-slate-950">{PAGE_COPY[activeTab].title}</h1><p className="mt-1 text-xs font-medium text-slate-500">{PAGE_COPY[activeTab].description}</p></div>
+          <div><p className="life-kicker text-indigo-600">112 days - Nhiself</p><h1 className="mt-1 text-xl font-extrabold text-slate-950">{PAGE_COPY[activeTab].title}</h1><p className="mt-1 text-xs font-medium text-slate-500">{PAGE_COPY[activeTab].description}</p></div>
           <div className="flex items-center gap-2"><div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2"><Cloud className={`h-4 w-4 ${syncStatus === 'error' ? 'text-rose-500' : 'text-emerald-500'}`} /><span className="text-[11px] font-semibold text-slate-600">{syncStatus === 'saving' ? 'Đang đồng bộ…' : syncStatus === 'error' ? 'Đang lưu cục bộ' : 'Đã đồng bộ'}</span></div>{activeTab === 'today' && <button onClick={requestNotifications} aria-label="Bật thông báo lịch" className={`flex h-10 w-10 items-center justify-center rounded-xl border ${notificationPermission === "granted" ? "border-emerald-200 bg-emerald-50 text-emerald-600" : "border-slate-200 bg-white text-slate-500"}`}><Bell className="h-4 w-4" /></button>}{activeTab === 'goals' && <button onClick={() => setAutoOpenCreateModal(true)} className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white"><Plus className="h-4 w-4" />Tạo mục tiêu</button>}<button onClick={() => signOutCurrentUser()} className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-400 hover:text-rose-600" aria-label="Đăng xuất"><LogOut className="h-4 w-4" /></button></div>
         </div>
 

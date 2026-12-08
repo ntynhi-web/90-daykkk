@@ -15,10 +15,10 @@ export default function JourneyHeader({ state, onCreateClick }: JourneyHeaderPro
     <div id="journey-header" className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-100">
       <div className="space-y-1.5">
         <h2 className="font-display font-extrabold text-2xl md:text-3xl text-slate-900 tracking-tight flex items-center gap-2">
-          Hành trình mục tiêu 90 ngày
+          Hành trình mục tiêu
         </h2>
         <p className="text-sm text-slate-500 max-w-xl">
-          Quản lý các dự án, chỉ tiêu cốt lõi và lộ trình phát triển bản thân theo phương pháp 90-Day Life OS.
+          Quản lý các dự án, chỉ tiêu cốt lõi và lộ trình phát triển bản thân theo phương pháp 112 days - Nhiself.
         </p>
 
         {/* Quick Stats Row */}
