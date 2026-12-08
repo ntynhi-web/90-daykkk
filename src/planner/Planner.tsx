@@ -32,6 +32,14 @@ export default function Planner({ uid, goals, screen, onMilestone }: { uid: stri
       const saved = snapshot.data() || {};
       let profile = saved.profileJson ? JSON.parse(saved.profileJson) : null;
       const state = saved.json ? JSON.parse(saved.json) : null;
+      const encodedWeight=new URLSearchParams(location.hash.slice(1)).get("weigh");
+      let weighIn=null;
+      if(encodedWeight){
+        const [day,time,value]=encodedWeight.split("~");
+        const kg=Number(value);
+        if(/^\d{4}-\d{2}-\d{2}$/.test(day)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(time)&&kg>0&&kg<500)
+          weighIn={day,time,kg,slot:time<"12:00"?"am":"pm"};
+      }
       const token = new URLSearchParams(location.hash.slice(1)).get("plan");
       if (token && !profile?.lifePlan) {
         const activated = await initialProfile(token);
@@ -46,7 +54,7 @@ export default function Planner({ uid, goals, screen, onMilestone }: { uid: stri
       }
       if (!active) return;
       if (token) history.replaceState(history.state, "", location.pathname + location.search);
-      const boot = JSON.stringify({ profile, state, screen:currentScreen.current, journey: journey.current.map(g => ({id:g.id,name:g.name, category:g.category, milestones:g.milestones || []})) }).replace(/</g, "\\u003c");
+      const boot = JSON.stringify({ profile, state, weighIn, screen:currentScreen.current, journey: journey.current.map(g => ({id:g.id,name:g.name, category:g.category, milestones:g.milestones || []})) }).replace(/</g, "\\u003c");
       setSource(template.replace("/*__PLANNER_BOOT__*/", () => "window.plannerBoot=" + boot + ";"));
     }
     function onSave(event: MessageEvent) {
@@ -57,7 +65,14 @@ export default function Planner({ uid, goals, screen, onMilestone }: { uid: stri
       }
       if(event.data?.type !== "planner-save" || typeof event.data.json !== "string") return;
       setDoc(record, { json: event.data.json }, { merge: true }).then(() => {
-        if (active) setNotice("");
+        if (active) {
+          setNotice("");
+          const hash=new URLSearchParams(location.hash.slice(1));
+          const weigh=hash.get("weigh");
+          if(weigh&&JSON.parse(event.data.json).importedWeights?.[weigh.split("~").join("|")]){
+            hash.delete("weigh");history.replaceState(history.state,"",location.pathname+location.search+(hash.size?"#"+hash:""));
+          }
+        }
       }).catch(() => { if (active) setNotice("Chưa lưu được thay đổi lên tài khoản. Kiểm tra kết nối rồi lưu lại."); });
     }
     window.addEventListener("message", onSave);

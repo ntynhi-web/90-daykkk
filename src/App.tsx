@@ -17,6 +17,7 @@ type AppPage = 'metrics' | 'manage' | 'dashboard' | 'today' | 'kanban' | 'goals'
 const APP_PAGES: AppPage[] = ['metrics', 'manage', 'dashboard', 'today', 'kanban', 'goals', 'calendar', 'review', 'plan', 'ai'];
 const readPageFromUrl = (): AppPage => {
   const page = new URLSearchParams(window.location.search).get('page');
+  if(page==='goals'&&!new URLSearchParams(window.location.search).has('edit'))return 'metrics';
   return APP_PAGES.includes(page as AppPage) ? page as AppPage : 'dashboard';
 };
 const plannerPages: Partial<Record<AppPage, string>> = { dashboard: 'kanban', today: 'kanban', kanban: 'kanban', calendar: 'calendar', metrics: 'goals', review: 'review', manage: 'manage' };
@@ -26,7 +27,7 @@ const NAV_ITEMS = [
   { id: 'metrics' as const, label: 'Mục tiêu', icon: Compass },
   { id: 'review' as const, label: 'Tổng kết tuần', icon: BookOpenCheck },
   { id: 'manage' as const, label: 'Quản lý kế hoạch', icon: SlidersHorizontal },
-  { id: 'goals' as const, label: 'Hành trình & checklist', icon: BookOpenCheck }
+
 ];
 const PAGE_COPY: Record<AppPage, { title: string; description: string }> = {
   metrics: { title: 'Mục tiêu', description: 'Thu nhập, sức khỏe và công việc' },
